@@ -1,18 +1,45 @@
-# React + Vite
+# CommentIQ frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite + Tailwind + Recharts + Clerk.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```powershell
+npm install
+```
 
-## React Compiler
+Create `.env` (or `.env.local`):
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+```text
+VITE_API_URL=http://127.0.0.1:8000
+VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
+```
 
-Note: This will impact Vite dev & build performances.
+`main.jsx` requires `VITE_CLERK_PUBLISHABLE_KEY`. The backend URL defaults to
+`http://127.0.0.1:8000` when `VITE_API_URL` is unset.
 
-## Expanding the ESLint configuration
+## Run
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```powershell
+npm run dev
+npm run lint
+npm run build
+```
+
+## Routes
+
+| Path | Page |
+|---|---|
+| `/` | Landing page with an anonymous preview analysis |
+| `/dashboard` | Signed-in personal space: analyze, saved videos, identity and sentiment charts |
+| `/login`, `/signup` | Clerk auth (redirects to `/dashboard`) |
+| `/docs` | Usage, model and label reference |
+
+## Data flow
+
+`src/lib/api.js` calls the FastAPI backend and sends the Clerk session token
+(`Authorization: Bearer ...`) plus development headers. Signed-in analyses are
+saved by the backend; the landing page preview is not saved.
+
+`src/lib/identity.js` holds the shared identity dimensions, display labels,
+model names and sentiment colours used by the dashboard components.

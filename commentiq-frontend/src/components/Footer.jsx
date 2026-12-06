@@ -1,73 +1,87 @@
+import { Link } from "react-router-dom";
+
+import Logo from "./Logo";
+
+const PRODUCT_LINKS = [
+  { to: "/#features", label: "Features" },
+  { to: "/#models", label: "Models" },
+  { to: "/docs", label: "Documentation" },
+];
+
+const ACCOUNT_LINKS = [
+  { to: "/login", label: "Sign in" },
+  { to: "/dashboard", label: "My videos" },
+  { to: "/#contact", label: "Contact" },
+];
+
 export default function Footer() {
   return (
-    <footer className="bg-[#f5f7f9] border-t mt-20">
-      
-      <div className="max-w-6xl mx-auto px-6 py-12 grid md:grid-cols-3 gap-8">
-        
-        {/* BRAND */}
+    <footer className="border-t border-ink/10 bg-paper">
+      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-14 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr] md:px-8">
         <div>
-          <h2 className="text-xl font-semibold text-gray-800">
-            Comment<span className="text-[#6b7f8d]">IQ</span>
-          </h2>
-          <p className="text-gray-500 text-sm mt-3">
-            Analyze YouTube comments using machine learning models like TF-IDF, LSTM, and BERT to understand your audience better.
+          <Logo />
+          <p className="mt-4 max-w-xs text-sm leading-6 text-ink-muted">
+            Sentiment and identity-aware analysis for English and Hinglish
+            YouTube comments.
+          </p>
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-3 py-1.5 text-[11px] text-ink-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            Predictions, not ground truth
           </p>
         </div>
 
-        {/* LINKS */}
         <div>
-          <h3 className="text-sm font-semibold text-gray-700 mb-3">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-ink">
             Product
           </h3>
-          <ul className="space-y-2 text-sm text-gray-500">
-            <li>
-              <a href="#features" className="hover:text-black transition">
-                Features
-              </a>
-            </li>
-            <li>
-              <a href="#models" className="hover:text-black transition">
-                Models
-              </a>
-            </li>
-            <li>
-              <a href="#pricing" className="hover:text-black transition">
-                Pricing
-              </a>
-            </li>
+          <ul className="mt-4 space-y-2.5 text-sm text-ink-muted">
+            {PRODUCT_LINKS.map((link) => (
+              <li key={link.to}>
+                <Link
+                  to={link.to}
+                  className="transition hover:text-ink"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 
-        {/* CONTACT / INFO */}
         <div>
-          <h3 className="text-sm font-semibold text-gray-700 mb-3">
-            Resources
+          <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-ink">
+            Account
           </h3>
-          <ul className="space-y-2 text-sm text-gray-500">
+          <ul className="mt-4 space-y-2.5 text-sm text-ink-muted">
+            {ACCOUNT_LINKS.map((link) => (
+              <li key={link.to}>
+                <Link
+                  to={link.to}
+                  className="transition hover:text-ink"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
             <li>
-              <a href="#" className="hover:text-black transition">
-                Documentation
-              </a>
-            </li>
-            <li>
-              <a href="#" className="hover:text-black transition">
+              <a
+                href="https://github.com/Nancyrana1"
+                target="_blank"
+                rel="noreferrer"
+                className="transition hover:text-ink"
+              >
                 GitHub
-              </a>
-            </li>
-            <li>
-              <a href="#" className="hover:text-black transition">
-                Contact
               </a>
             </li>
           </ul>
         </div>
       </div>
 
-      {/* BOTTOM BAR */}
-      <div className="border-t text-center py-4 text-sm text-gray-500">
-         {/* {new Date().getFullYear()}  */}
-         CommentIQ - Made by me 
-         (NANCY) All rights reserved.
+      <div className="border-t border-ink/10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between md:px-8">
+          <p>© {new Date().getFullYear()} CommentIQ. All rights reserved.</p>
+          <p>Built for creators, researchers and brand teams.</p>
+        </div>
       </div>
     </footer>
   );

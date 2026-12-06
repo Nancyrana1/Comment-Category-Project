@@ -1,20 +1,24 @@
+# Secrets and local state
+.env
+.env.*
+!.env.example
+backend/.env
+*.db
+*.sqlite
+*.sqlite3
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-
-# Virtual environments
 .venv/
 venv/
 env/
 ENV/
 backend/venv/
-
-# Packaging and build output
 build/
-dist/
 *.egg-info/
 
 # Test and type-check caches
@@ -24,13 +28,9 @@ dist/
 .coverage
 htmlcov/
 
-# Jupyter
-.ipynb_checkpoints/
-
-# Environment variables and secrets
-.env
-.env.*
-!.env.example
+# JavaScript
+node_modules/
+dist/
 
 # Editors and operating systems
 .vscode/
@@ -38,14 +38,26 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Logs
+# Logs and local documents
 *.log
+*.docx
 
-# Local model/data artifacts
-models/
-data/
-*.pkl
-*.joblib
-*.h5
-*.pt
-*.pth
+# Training data (large, not needed at runtime)
+/comment_train.csv
+/comment_test.csv
+/backend/data/
+
+# Heavy model artifacts (BERT/LSTM are too large for git; deploy uses TF-IDF)
+backend/trained/bert_model/
+backend/trained/identity_bert/
+backend/trained/*.keras
+backend/trained/*.pt
+backend/trained/*.pth
+backend/trained/*.h5
+backend/trained/*_lstm_vocabulary.json
+
+# Keep the small TF-IDF artifacts tracked for deployment:
+!backend/trained/tfidf_vectorizer.pkl
+!backend/trained/tfidf_classifier.pkl
+!backend/trained/identity_tfidf_vectorizer.pkl
+!backend/trained/identity_tfidf_models.pkl

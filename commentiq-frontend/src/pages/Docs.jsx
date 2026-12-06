@@ -1,0 +1,356 @@
+import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+
+const NAV_ITEMS = [
+  { id: "overview", label: "Overview" },
+  { id: "how-it-works", label: "How it works" },
+  { id: "models", label: "ML Models" },
+  { id: "sentiment-labels", label: "Sentiment labels" },
+  { id: "identity-labels", label: "Identity labels" },
+  { id: "troubleshooting", label: "Troubleshooting" },
+];
+
+const MODEL_ROWS = [
+  {
+    name: "Rule-based baseline",
+    badge: "Ready",
+    time: "Fast",
+    accuracy: "Not measured",
+    best: "A quick, transparent baseline",
+    desc: "Uses lightweight keyword and emoji cues. It is always available, but may miss context, sarcasm, or unfamiliar slang.",
+  },
+  {
+    name: "TF-IDF + Logistic Regression",
+    badge: "Trained",
+    time: "Fast CPU inference",
+    accuracy: "Held-out scores in TRAINING.md",
+    best: "A lightweight first pass",
+    desc: "Learns weighted word and phrase patterns from annotated Hinglish YouTube comments and English identity annotations.",
+  },
+  {
+    name: "LSTM",
+    badge: "Trained",
+    time: "CPU inference",
+    accuracy: "Held-out scores in TRAINING.md",
+    best: "Sequence-aware sentiment",
+    desc: "Reads token sequences to learn word-order patterns in comments. Its evaluation score is close to TF-IDF on this dataset.",
+  },
+  {
+    name: "Multilingual BERT",
+    badge: "Trained",
+    time: "Slow on CPU",
+    accuracy: "Held-out scores in TRAINING.md",
+    best: "Context-heavy multilingual text",
+    desc: "Multilingual BERT with task heads. The sentiment head is rebuilt on frozen features; the identity head is a capped CPU run.",
+  },
+];
+
+const STEPS = [
+  {
+    num: "01",
+    title: "Paste a YouTube URL",
+    body: "Drop any video link — youtube.com/watch?v=… or youtu.be/… both work.",
+  },
+  {
+    num: "02",
+    title: "Pick a model",
+    body: "Choose the rule-based baseline, TF-IDF, LSTM or BERT for sentiment and race/religion/gender/disability predictions.",
+  },
+  {
+    num: "03",
+    title: "Wait a moment",
+    body: "CommentIQ fetches comments via the YouTube Data API v3, cleans the text, and runs inference.",
+  },
+  {
+    num: "04",
+    title: "Read the results",
+    body: "See positive, neutral, and negative shares, identity-group breakdowns, and each comment's predicted sentiment and target references.",
+  },
+];
+
+const SENTIMENTS = [
+  { label: "Positive", color: "bg-emerald-50 border-emerald-200 text-emerald-800" },
+  { label: "Neutral", color: "bg-slate-50 border-slate-200 text-slate-700" },
+  { label: "Negative", color: "bg-rose-50 border-rose-200 text-rose-800" },
+];
+
+const TROUBLES = [
+  {
+    q: "Can't log in?",
+    a: "Double-check your credentials. If you just signed up, check your email for a verification link from Clerk.",
+  },
+  {
+    q: "YouTube link not working?",
+    a: "Use the full URL — https://www.youtube.com/watch?v=… Private or age-restricted videos will return an error.",
+  },
+  {
+    q: "Analysis is slow?",
+    a: "LSTM and BERT inference run on CPU on this setup and can take longer; BERT is the slowest (roughly a minute for a few hundred comments). TF-IDF is the lightest trained model. All models fetch comments through the same YouTube API.",
+  },
+  {
+    q: "No comments found?",
+    a: "Comments may be disabled on that video, or the channel has restricted the API. Try a different video.",
+  },
+];
+
+export default function Docs() {
+  const navigate = useNavigate();
+  const [active, setActive] = useState("overview");
+
+  const scrollTo = (id) => {
+    setActive(id);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <div className="min-h-screen bg-paper text-ink">
+      <div className="mx-auto flex max-w-6xl gap-12 px-6 py-14">
+        {/* ── SIDEBAR ── */}
+        <aside className="sticky top-28 hidden w-44 shrink-0 self-start md:block">
+          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+            On this page
+          </p>
+          <nav className="space-y-1">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => scrollTo(item.id)}
+                className={`block w-full rounded-lg px-3 py-1.5 text-left text-sm transition ${
+                  active === item.id
+                    ? "bg-accent-soft font-medium text-accent"
+                    : "text-ink-muted hover:bg-ink/[0.04] hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        {/* ── MAIN CONTENT ── */}
+        <main className="min-w-0 flex-1 space-y-20">
+          {/* OVERVIEW */}
+          <section id="overview" className="scroll-mt-28">
+            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-accent">
+              Documentation · v1.0
+            </p>
+
+            <h1 className="mb-6 font-display text-4xl leading-[1.05] tracking-[-0.02em] sm:text-5xl">
+              Understanding CommentIQ
+            </h1>
+
+            <p className="mb-8 max-w-2xl text-lg leading-relaxed text-ink-muted">
+              CommentIQ estimates the sentiment of YouTube comments and reads the
+              race, religion, gender and disability groups a comment references.
+              Paste a video link, choose a baseline or trained model, and review
+              the results.
+            </p>
+
+            <div className="rounded-r-xl border-l-2 border-accent bg-white py-4 pl-5 pr-5 shadow-soft">
+              <p className="text-sm leading-relaxed text-ink-muted">
+                <strong className="text-ink">Who is this for?</strong> YouTubers,
+                researchers, brand managers, and anyone who wants to understand
+                audience sentiment without reading thousands of comments manually.
+              </p>
+            </div>
+          </section>
+
+          {/* HOW IT WORKS */}
+          <section id="how-it-works" className="scroll-mt-28">
+            <h2 className="mb-2 font-display text-3xl tracking-[-0.02em]">How it works</h2>
+            <p className="mb-8 text-sm text-ink-muted">
+              Four steps from URL to insight.
+            </p>
+
+            <div className="space-y-0">
+              {STEPS.map((step, i) => (
+                <div key={i} className="group flex gap-6">
+                  <div className="flex flex-col items-center">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-white text-accent">
+                      <span className="text-xs font-semibold">{step.num}</span>
+                    </div>
+                    {i < STEPS.length - 1 && (
+                      <div className="my-1 w-px flex-1 bg-ink/10" />
+                    )}
+                  </div>
+
+                  <div className="pb-10">
+                    <h3 className="mb-1 font-semibold text-ink">{step.title}</h3>
+                    <p className="text-sm leading-relaxed text-ink-muted">
+                      {step.body}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* ML MODELS */}
+          <section id="models" className="scroll-mt-28">
+            <h2 className="mb-2 font-display text-3xl tracking-[-0.02em]">ML Models</h2>
+            <p className="mb-8 text-sm text-ink-muted">
+              Three trained models and a quick baseline. Scores below are from the
+              same held-out video split.
+            </p>
+
+            <div className="space-y-4">
+              {MODEL_ROWS.map((m, i) => (
+                <div
+                  key={i}
+                  className="rounded-2xl border border-ink/10 bg-white p-6 shadow-soft transition-colors hover:border-accent/40"
+                >
+                  <div className="mb-3 flex flex-wrap items-center gap-3">
+                    <h3 className="font-semibold text-ink">{m.name}</h3>
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                        m.badge === "Trained"
+                          ? "border-accent/20 bg-accent-soft text-accent"
+                          : "border-ink/10 bg-paper-deep text-ink-muted"
+                      }`}
+                    >
+                      {m.badge}
+                    </span>
+                  </div>
+
+                  <p className="mb-4 text-sm leading-relaxed text-ink-muted">
+                    {m.desc}
+                  </p>
+
+                  <div className="flex flex-wrap gap-6 border-t border-ink/5 pt-3 text-xs text-ink-muted">
+                    <span>
+                      <span className="font-medium text-ink">Speed</span> — {m.time}
+                    </span>
+                    <span>
+                      <span className="font-medium text-ink">Accuracy</span> — {m.accuracy}
+                    </span>
+                    <span>
+                      <span className="font-medium text-ink">Best for</span> — {m.best}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* SENTIMENT LABELS */}
+          <section id="sentiment-labels" className="scroll-mt-28">
+            <h2 className="mb-2 font-display text-3xl tracking-[-0.02em]">
+              Sentiment labels
+            </h2>
+            <p className="mb-6 text-sm text-ink-muted">
+              Each comment receives one predicted sentiment label.
+            </p>
+
+            <div className="mb-5 flex flex-wrap gap-2">
+              {SENTIMENTS.map((c) => (
+                <span
+                  key={c.label}
+                  className={`rounded-full border px-3.5 py-1.5 text-sm font-medium ${c.color}`}
+                >
+                  {c.label}
+                </span>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-5 py-4 text-sm leading-relaxed text-amber-900">
+              <strong>Note:</strong> These are model estimates, not ground truth.
+              The training set has a single annotator and focuses on entertainment
+              videos, so performance may vary by topic.
+            </div>
+          </section>
+
+          {/* IDENTITY LABELS */}
+          <section id="identity-labels" className="scroll-mt-28">
+            <h2 className="mb-2 font-display text-3xl tracking-[-0.02em]">
+              Identity labels
+            </h2>
+            <p className="mb-6 text-sm text-ink-muted">
+              Every comment also receives one predicted label for each identity
+              dimension. A comment can reference more than one dimension.
+            </p>
+
+            <div className="mb-5 grid gap-3 sm:grid-cols-2">
+              {[
+                { title: "Race", values: "none, white, black, asian, latino, other" },
+                { title: "Religion", values: "none, christian, muslim, jewish, hindu, buddhist, atheist, other" },
+                { title: "Gender", values: "none, male, female, transgender, other" },
+                { title: "Disability", values: "none, disability" },
+              ].map((dimension) => (
+                <div
+                  key={dimension.title}
+                  className="rounded-xl border border-ink/10 bg-white px-4 py-3"
+                >
+                  <p className="text-sm font-semibold text-ink">
+                    {dimension.title}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">{dimension.values}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-5 py-4 text-sm leading-relaxed text-amber-900">
+              <strong>Note:</strong> Identity labels show which group a comment
+              references or targets. They are not hate-speech or intent labels.
+              The trained identity models use English annotations; Hinglish
+              comments use a bilingual keyword fallback until labelled Hinglish
+              identity data is available.
+            </div>
+          </section>
+
+          {/* TROUBLESHOOTING */}
+          <section id="troubleshooting" className="scroll-mt-28">
+            <h2 className="mb-2 font-display text-3xl tracking-[-0.02em]">
+              Troubleshooting
+            </h2>
+            <p className="mb-8 text-sm text-ink-muted">
+              Common issues and how to fix them.
+            </p>
+
+            <div className="space-y-4">
+              {TROUBLES.map((t, i) => (
+                <details
+                  key={i}
+                  className="group overflow-hidden rounded-xl border border-ink/10 bg-white"
+                >
+                  <summary className="flex cursor-pointer select-none list-none items-center justify-between px-5 py-4 font-medium text-ink transition hover:bg-paper-deep/50">
+                    {t.q}
+                    <span className="text-lg text-ink-muted/80 transition-transform duration-200 group-open:rotate-180">
+                      ↓
+                    </span>
+                  </summary>
+                  <p className="border-t border-ink/5 px-5 pb-4 pt-3 text-sm leading-relaxed text-ink-muted">
+                    {t.a}
+                  </p>
+                </details>
+              ))}
+            </div>
+
+            {/* CTA at bottom */}
+            <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-ink/10 pt-10 sm:flex-row sm:items-center">
+              <div>
+                <p className="font-medium text-ink">Still stuck?</p>
+                <p className="text-sm text-ink-muted">
+                  Reach out via the contact form — replies usually arrive within a day.
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => navigate("/#contact")}
+                  className="rounded-full border border-ink/15 px-4 py-2 text-sm text-ink-muted transition hover:border-ink/30 hover:text-ink"
+                >
+                  Contact
+                </button>
+                <button
+                  onClick={() => navigate("/login")}
+                  className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-soft"
+                >
+                  Sign in
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,158 +1,126 @@
-# Comment Category Project
+# CommentIQ
 
-A full-stack machine-learning project for analyzing YouTube comments. The planned application combines a Python API and NLP models with a React dashboard so users can explore comment-level sentiment and category insights.
+CommentIQ analyzes public YouTube comments for **sentiment** and **identity /
+target-group references**, and keeps each user's analyzed videos in a private
+personal space.
 
-> **Project status:** Early development / backend scaffold. The current `backend/main.py` exposes a health-check route and an `/analyze` placeholder. The analysis route currently returns sample values; it does not yet fetch or classify live YouTube comments.
+## What it predicts
 
-## Project overview
+**Sentiment** (Hinglish and English text): positive, neutral, negative. The
+trained sentiment models are fitted on the Hinglish dataset; English sentences
+use the same models, so their scores can be less reliable than on Hinglish.
 
-The intended workflow is:
+**Identity dimensions** (one label per dimension per comment):
 
-1. A user submits a YouTube video URL through the frontend.
-2. The backend retrieves comments for that video.
-3. Text preprocessing prepares comments for analysis.
-4. NLP models (planned options include TF-IDF and Word2Vec-based approaches) generate sentiment/category insights.
-5. The dashboard presents aggregate results and summaries.
+| Dimension | Labels |
+|---|---|
+| Race | none, white, black, asian, latino, other |
+| Religion | none, christian, muslim, jewish, hindu, buddhist, atheist, other |
+| Gender | none, male, female, transgender, other |
+| Disability | none, disability |
 
-The workflow above describes the project direction. Not all stages are implemented in the current repository snapshot.
+Identity labels describe which group a comment references or targets. They are
+**not** hate-speech, intent, or "this person is X" labels.
 
-## Current implementation
+## Models
 
-| Area | Current state |
-| --- | --- |
-| FastAPI application | Basic app in `backend/main.py` |
-| Health check | `GET /` returns a backend-running message |
-| Analysis endpoint | `POST /analyze` accepts a `url` field and returns placeholder metrics |
-| Text preprocessing | `backend/utils/preprocess.py` exists but is currently empty |
-| YouTube comment retrieval | Imported by the API, but the referenced service module is not present yet |
-| Sentiment model | Imported by the API, but the referenced model module is not present yet |
-| React dashboard | Part of the intended full-stack design; frontend source is not included in the current repository snapshot |
+- **Rule-based** — bilingual keywords, emoji and negation for sentiment;
+  bilingual identity keyword fallback.
+- **TF-IDF + Logistic Regression** — fast trained baseline for both tasks.
+- **Bidirectional LSTM** — shared encoder with four identity heads.
+- **Multilingual BERT** — transformer baseline for both tasks (heaviest; the
+  sentiment head is rebuilt on frozen-encoder features).
 
-## Repository structure
+## Architecture
 
 ```text
-Comment-Category-Project/
-└── backend/
-    ├── main.py
-    └── utils/
-        └── preprocess.py
+commentiq-frontend/  React + Vite + Tailwind + Recharts + Clerk
+backend/             FastAPI, scikit-learn, TensorFlow, PyTorch/Transformers
+  main.py            routes, analysis orchestration, persistence
+  auth.py            Clerk JWT verification + local dev fallback
+  storage.py         SQLite personal space (users + saved analyses)
+  models/            sentiment models + identity_model.py
+  services/youtube/  YouTube URL parsing + comment collection
+  scripts/           data prep and training
+  trained/           model artifacts
 ```
 
-The repository currently also contains a committed local Python virtual environment under `backend/venv/`. Virtual environments are machine-specific and should not be committed; see the cleanup note below.
-
-## Getting started
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Nancyrana1/Comment-Category-Project.git
-cd Comment-Category-Project
-```
-
-### 2. Create and activate a virtual environment
-
-**Windows (PowerShell):**
+## Quick start
 
 ```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
+cd backend
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+# set YOUTUBE_API_KEY and CORS_ORIGINS in backend/.env
+.\venv\Scripts\python.exe -m uvicorn main:app --reload
 ```
 
-**macOS / Linux:**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
+```powershell
+cd commentiq-frontend
+npm install
+npm run dev
 ```
 
-### 3. Install the backend dependencies
+Open the app, choose **Sign in**, and use the same page to create an account or
+sign back in. Paste a YouTube URL and the analysis is saved to "MY VIDEO SPACE".
+The landing page also supports a quick anonymous preview.
 
-```bash
-python -m pip install --upgrade pip
-python -m pip install fastapi "uvicorn[standard]"
+The frontend sends the Clerk session token in the `Authorization` header. The
+backend verifies it against `CLERK_JWKS_URL`/`CLERK_ISSUER`; the `X-User-Id`
+fallback is only accepted when `ALLOW_DEV_AUTH=true` **and** no JWKS URL is
+configured. The local `.env` points at the Clerk development instance — replace
+it with your production instance and set `ALLOW_DEV_AUTH=false` before
+deploying.
+
+## Data and training
+
+See [`backend/TRAINING.md`](backend/TRAINING.md) for the full pipeline.
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe scripts\prepare_identity_data.py
+.\venv\Scripts\python.exe scripts\train_identity.py --model tfidf
+.\venv\Scripts\python.exe scripts\train_identity.py --model lstm --sample 60000 --epochs 6
+.\venv\Scripts\python.exe scripts\train_identity.py --model bert --sample 1500 --epochs 1
 ```
 
-### 4. Run the API
+The checked-in BERT identity artifact is a CPU-capped run: frozen encoder,
+64-token sequences and 1,500 rows. It is experimental; TF-IDF is the recommended
+default.
 
-From the repository root:
+Sentiment models keep the original training entry point:
 
-```bash
-uvicorn backend.main:app --reload
+```powershell
+.\venv\Scripts\python.exe scripts\train_all.py
 ```
 
-The current application imports `models.tfidf_model` and `services.youtube`, which are not present in the repository snapshot. Those modules must be implemented (or the imports temporarily removed) before the API can start successfully. The command above documents the intended launch command; it is not yet a verified working run.
+## Tests
 
-When the missing modules are added, the interactive API documentation will be available at:
-
-- Swagger UI: http://127.0.0.1:8000/docs
-- ReDoc: http://127.0.0.1:8000/redoc
-
-## API endpoints
-
-### `GET /`
-
-A basic health-check endpoint.
-
-Example response:
-
-```json
-{
-  "message": "Backend is running"
-}
+```powershell
+cd backend
+.\venv\Scripts\python.exe -m pytest tests -q
 ```
 
-### `POST /analyze`
-
-Accepts a JSON request containing a YouTube video URL.
-
-Request body:
-
-```json
-{
-  "url": "https://www.youtube.com/watch?v=VIDEO_ID"
-}
+```powershell
+cd commentiq-frontend
+npm run build
+npm run lint
 ```
 
-The current implementation returns hard-coded placeholder values rather than analyzing the supplied URL:
+## Important limitations
 
-```json
-{
-  "total_comments": 120,
-  "positive_percentage": 72.5
-}
-```
-
-These values are illustrative only and should not be treated as real analysis results.
-
-## Planned improvements
-
-- Implement reliable YouTube comment retrieval and handle unavailable or restricted videos.
-- Add text cleaning, normalization, and preprocessing.
-- Implement and evaluate the planned NLP models (including TF-IDF and Word2Vec approaches).
-- Replace the placeholder `/analyze` response with real model predictions and meaningful metrics.
-- Add input validation, API error handling, and tests.
-- Build and connect the React dashboard.
-- Document model evaluation, supported inputs, and deployment instructions.
-
-## Development notes
-
-- Do not commit virtual environments, cache files, model artifacts, secrets, or local environment files.
-- Add dependencies to a tracked dependency file (for example, `backend/requirements.txt`) as the backend implementation becomes complete.
-- Keep API responses and frontend expectations documented together as the application evolves.
-
-### Virtual-environment cleanup
-
-A local virtual environment is currently tracked under `backend/venv/`. The new `.gitignore` prevents future untracked virtual-environment files from being added, but it does **not** remove files that Git already tracks. After checking that the environment is not needed in the repository, remove it from version control with:
-
-```bash
-git rm -r --cached backend/venv
-git commit -m "Remove committed virtual environment"
-```
-
-## Contributing
-
-Contributions and suggestions are welcome. Please open an issue to discuss substantial changes, or submit a pull request with a clear description of the change and relevant test results.
-
-## License
-
-No license file is currently present in this repository. Unless a license is added, reuse and redistribution are not granted by an open-source license.
+- There is no Hinglish identity-labelled dataset yet; Hinglish identity
+  predictions use a keyword fallback.
+- The sentiment models are trained on Hinglish comments. They also run on
+  English text, but English sentiment scores are less validated.
+- The English identity models are trained on `comment_train.csv`; its numeric
+  label 0–3 is undocumented and ignored.
+- Identity output has a small text-context guard: color uses such as “black
+  screen” and “white noise” are not treated as race, and gender labels need
+  gendered wording. Implicit references can be missed.
+- The `other` identity class is a noisy catch-all and is only shown above 0.95
+  confidence.
+- BERT sentiment uses a rebuilt classifier head on frozen-encoder features. It
+  works as a baseline (about 64% on the 320-comment holdout) but is weaker than
+  TF-IDF and LSTM. Full BERT fine-tuning needs a GPU.
+- `/contact` still prints submissions instead of persisting/emailing them.
+- Never commit a real YouTube API key. Rotate any key that has been shared.
