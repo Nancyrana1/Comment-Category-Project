@@ -1,5 +1,6 @@
 # CommentIQ
 
+Link ---  https://commentiq-frontend.vercel.app/dashboard
 CommentIQ analyzes public YouTube comments for **sentiment** and **identity /
 target-group references**, and keeps each user's analyzed videos in a private
 personal space.
