@@ -1,0 +1,25 @@
+# API
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+python-dotenv==1.2.4
+pydantic==2.14.3
+PyJWT[crypto]==2.15.1
+
+# YouTube
+google-api-python-client==2.195.0
+
+# Data and ML
+pandas==3.1.1
+numpy==2.5.5
+scikit-learn==1.9.1
+scipy==1.18.1
+
+# Text and NLP
+emoji==2.16.0
+regex==2026.11.19
+
+# Deep learning (PyTorch is installed separately as a CPU wheel)
+transformers==5.23.0
+safetensors==0.8.0
+accelerate==1.16.0
+tensorflow-cpu==2.21.0
