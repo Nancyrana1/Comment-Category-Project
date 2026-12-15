@@ -42,6 +42,9 @@ Thumbs.db
 *.log
 *.docx
 
+# Local helper binaries (cloudflared)
+tools/
+
 # Training data (large, not needed at runtime)
 /comment_train.csv
 /comment_test.csv
