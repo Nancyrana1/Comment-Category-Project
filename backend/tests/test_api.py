@@ -40,7 +40,9 @@ def _mock_youtube(monkeypatch, comments=None):
     monkeypatch.setattr(
         main,
         "get_video_comments",
-        lambda url: list(comments if comments is not None else SAMPLE_COMMENTS),
+        lambda url, max_results=None: list(
+            comments if comments is not None else SAMPLE_COMMENTS
+        ),
     )
     monkeypatch.setattr(
         main,
@@ -61,7 +63,7 @@ def test_health_and_models():
 
 
 def test_analyze_requires_valid_url(monkeypatch):
-    def boom(url):
+    def boom(url, max_results=None):
         raise ValueError("Invalid YouTube URL")
 
     monkeypatch.setattr(main, "get_video_comments", boom)

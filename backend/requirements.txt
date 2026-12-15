@@ -30,5 +30,8 @@ accelerate
 sentencepiece
 tensorflow
 
+# Deployment (Modal)
+modal
+
 # Email
 aiosmtplib

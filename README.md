@@ -73,6 +73,53 @@ configured. The local `.env` points at the Clerk development instance — replac
 it with your production instance and set `ALLOW_DEV_AUTH=false` before
 deploying.
 
+## Deployment (free tier)
+
+Live demo:
+
+- Frontend (Vercel): <https://commentiq-frontend.vercel.app>
+- Backend API (Modal): <https://nancyrana0341--commentiq-api.us-east.modal.run>
+
+The backend runs on Modal as a serverless CPU container (`backend/modal_app.py`):
+
+- All model artifacts are stored in the `commentiq-models` Modal Volume, mounted
+  at `/app/trained` and loaded once when a container starts. The same pinned
+  library versions as local training are installed in the image, so predictions
+  match local runs (verified by `modal run modal_app.py`).
+- Saved videos and users live in SQLite on the `commentiq-data` Volume at
+  `/app/data/commentiq.db`; the volume is committed after write requests.
+- The container scales to zero when idle and wakes on the next request (cold
+  start is about 45 seconds while the models load).
+- Requests are capped at 200 comments (`MAX_COMMENTS_PER_REQUEST`), and
+  transformer inputs are truncated (128 tokens for sentiment, 64 for identity).
+
+Update the backend after changing code or model artifacts:
+
+```powershell
+cd backend
+.\venv\Scripts\python.exe -m pip install modal
+.\venv\Scripts\modal.exe token new          # once per machine
+.\venv\Scripts\modal.exe secret create commentiq-secrets --from-dotenv .env --force
+.\venv\Scripts\modal.exe deploy modal_app.py
+```
+
+To replace model artifacts, upload the contents of `backend/trained` into the
+root of the `commentiq-models` volume so `modal volume ls commentiq-models`
+lists `bert_model`, `identity_bert`, `tfidf_vectorizer.pkl` and the other
+artifacts directly (not under a nested `trained/` folder).
+
+Update the frontend:
+
+```powershell
+cd commentiq-frontend
+vercel --prod --yes `
+  --build-env "VITE_API_URL=https://nancyrana0341--commentiq-api.us-east.modal.run" `
+  --build-env "VITE_CLERK_PUBLISHABLE_KEY=<clerk publishable key>"
+```
+
+Set `CORS_ORIGINS` in `modal_app.py` if the frontend domain changes. If you
+rotate `YOUTUBE_API_KEY`, update the Modal secret and redeploy.
+
 ## Data and training
 
 See [`backend/TRAINING.md`](backend/TRAINING.md) for the full pipeline.
@@ -124,5 +171,8 @@ npm run lint
 - BERT sentiment uses a rebuilt classifier head on frozen-encoder features. It
   works as a baseline (about 64% on the 320-comment holdout) but is weaker than
   TF-IDF and LSTM. Full BERT fine-tuning needs a GPU.
-- `/contact` still prints submissions instead of persisting/emailing them.
+- `/contact` logs submissions and sends an email only when `SMTP_USER` and
+  `SMTP_PASSWORD` (and optionally `SMTP_HOST`, `SMTP_PORT`, `CONTACT_TO_EMAIL`)
+  are configured in the environment; otherwise it returns success without
+  emailing.
 - Never commit a real YouTube API key. Rotate any key that has been shared.

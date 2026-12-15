@@ -148,10 +148,27 @@ def _model_availability() -> dict:
 
 
 @app.post("/contact")
-async def submit_contact(form: ContactForm):
+def submit_contact(form: ContactForm):
     print("New message received:")
     print(form)
-    return {"message": "Form submitted successfully"}
+    email_sent = False
+    if os.getenv("SMTP_USER", "").strip() and os.getenv("SMTP_PASSWORD", "").strip():
+        try:
+            from contact_email import send_contact_email
+
+            send_contact_email(form.name, form.email, form.message)
+            email_sent = True
+        except Exception as error:  # noqa: BLE001 - never drop a contact submission
+            print(f"Contact email failed: {error}")
+    return {"message": "Form submitted successfully", "email_sent": email_sent}
+
+
+def _max_comments() -> int:
+    try:
+        requested = int(os.getenv("MAX_COMMENTS_PER_REQUEST", "200"))
+    except ValueError:
+        requested = 200
+    return max(1, min(requested, 500))
 
 
 @app.get("/comments/{video_id}")
@@ -189,7 +206,7 @@ def get_report():
 @app.post("/analyze")
 def analyze(body: AnalyzeRequest, user: CurrentUser | None = Depends(optional_current_user)):
     try:
-        comments = get_video_comments(body.url)
+        comments = get_video_comments(body.url, max_results=_max_comments())
         video_id = get_video_id(body.url)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
