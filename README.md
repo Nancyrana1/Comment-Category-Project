@@ -73,14 +73,31 @@ configured. The local `.env` points at the Clerk development instance — replac
 it with your production instance and set `ALLOW_DEV_AUTH=false` before
 deploying.
 
-## Deployment (free tier)
+## Deployment
 
-Live demo:
+Frontend (Vercel): <https://commentiq-frontend.vercel.app>
 
-- Frontend (Vercel): <https://commentiq-frontend.vercel.app>
-- Backend API (Modal): <https://nancyrana0341--commentiq-api.us-east.modal.run>
+### Backend on the demo PC (current live setup)
 
-The backend runs on Modal as a serverless CPU container (`backend/modal_app.py`):
+The Modal workspace is currently disabled after reaching its credit limit, so
+the live frontend is pointed at the full-model backend running on the demo PC
+through a Cloudflare quick tunnel:
+
+```powershell
+.\start-public-demo.ps1
+```
+
+The script starts `uvicorn` on port 8000 if it is not already running, opens a
+quick tunnel, waits for `/health`, and redeploys Vercel with the new
+`VITE_API_URL`. It needs `backend\.env`, the backend venv, an installed
+`cloudflared` (downloaded to `tools\` on first use), and a logged-in Vercel CLI.
+Keep the PC on and awake while the site is being reviewed. After a reboot run
+the script again; the tunnel URL changes on every run.
+
+### Permanent backend on Modal (prepared)
+
+`backend/modal_app.py` packages the same backend as a serverless CPU container
+on Modal:
 
 - All model artifacts are stored in the `commentiq-models` Modal Volume, mounted
   at `/app/trained` and loaded once when a container starts. The same pinned
@@ -116,6 +133,8 @@ vercel --prod --yes `
   --build-env "VITE_API_URL=https://nancyrana0341--commentiq-api.us-east.modal.run" `
   --build-env "VITE_CLERK_PUBLISHABLE_KEY=<clerk publishable key>"
 ```
+
+(Replace `VITE_API_URL` with the Modal URL or the active tunnel URL.)
 
 Set `CORS_ORIGINS` in `modal_app.py` if the frontend domain changes. If you
 rotate `YOUTUBE_API_KEY`, update the Modal secret and redeploy.
