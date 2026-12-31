@@ -920,7 +920,9 @@ def load_bert():
         torch, _, AutoTokenizer = _torch_and_transformers()
         with IDENTITY_BERT_CONFIG_PATH.open("r", encoding="utf-8") as file:
             config = json.load(file)
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        # Inference is CPU-only so hosted containers (including ZeroGPU, which
+        # emulates torch.cuda) produce predictions identical to local runs.
+        device = torch.device("cpu")
         _identity_bert_tokenizer = AutoTokenizer.from_pretrained(BERT_DIR)
         _identity_bert_max_length = int(
             config.get("max_length") or IDENTITY_BERT_MAX_LENGTH

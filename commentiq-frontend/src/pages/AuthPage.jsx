@@ -110,7 +110,7 @@ export default function AuthPage({ initialMode = "signin" }) {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="mt-5 max-w-md text-sm leading-7 text-white/60"
+              className="mt-5 max-w-md text-sm leading-7 text-white/80"
             >
               CommentIQ turns public YouTube comments into sentiment and
               identity signals you can actually act on — without reading
@@ -147,7 +147,7 @@ export default function AuthPage({ initialMode = "signin" }) {
                     <p className="text-sm font-medium text-white">
                       {benefit.title}
                     </p>
-                    <p className="mt-0.5 max-w-sm text-xs leading-5 text-white/50">
+                    <p className="mt-0.5 max-w-sm text-xs leading-5 text-white/75">
                       {benefit.body}
                     </p>
                   </div>
@@ -164,11 +164,11 @@ export default function AuthPage({ initialMode = "signin" }) {
             className="relative mt-12 max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur"
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs text-white/55">
+              <div className="flex items-center gap-2 text-xs text-white/75">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
                 Sample analysis
               </div>
-              <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-white/40">
+              <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-white/80">
                 Preview
               </span>
             </div>
@@ -177,8 +177,8 @@ export default function AuthPage({ initialMode = "signin" }) {
               {SAMPLE_BARS.map((bar) => (
                 <div key={bar.label}>
                   <div className="flex justify-between text-[11px]">
-                    <span className="text-white/50">{bar.label}</span>
-                    <span className="font-mono text-white/70">{bar.value}%</span>
+                    <span className="text-white/75">{bar.label}</span>
+                    <span className="font-mono text-white/80">{bar.value}%</span>
                   </div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
                     <div
@@ -195,7 +195,7 @@ export default function AuthPage({ initialMode = "signin" }) {
                 (chip) => (
                   <span
                     key={chip}
-                    className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] text-white/55"
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] text-white/75"
                   >
                     {chip}
                   </span>
@@ -305,7 +305,7 @@ export default function AuthPage({ initialMode = "signin" }) {
               .
             </p>
 
-            <p className="mt-3 text-center text-[11px] leading-5 text-ink-muted/80">
+            <p className="mt-3 text-center text-[11px] leading-5 text-ink-muted">
               By continuing you agree to keep analyses for your own account.
               Predictions are model estimates, not ground truth.
             </p>

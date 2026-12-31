@@ -1,0 +1,35 @@
+# Exact versions used to validate the artifacts locally.
+# NOTE: torch is supplied by the Space's Gradio/ZeroGPU base image (2.13.0);
+# pinning torch here would conflict with the base image's `torch<=2.13.0`.
+
+# API
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+python-dotenv==1.2.4
+pydantic==2.12.5  # gradio[mcp]==6.34.0 requires pydantic<=2.12.5
+PyJWT[crypto]==2.15.1
+
+# YouTube
+google-api-python-client==2.195.0
+
+# Data / ML
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+pandas==3.1.1
+joblib==1.6.0
+
+# Text
+emoji==2.16.0
+regex==2026.11.19
+
+# Transformers / BERT
+transformers==5.23.0
+huggingface_hub==2.4.0
+tokenizers==0.23.3
+safetensors==0.8.0
+accelerate==1.16.0
+
+# TensorFlow / Keras (LSTM)
+tensorflow-cpu==2.21.0
+keras==3.15.1

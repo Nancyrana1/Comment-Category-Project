@@ -179,9 +179,9 @@ def load_model():
             torch_module, _ = _dependencies()
         except RuntimeError:
             raise
-        device = torch_module.device(
-            "cuda" if torch_module.cuda.is_available() else "cpu"
-        )
+        # Inference is CPU-only so hosted containers (including ZeroGPU, which
+        # emulates torch.cuda) produce predictions identical to local runs.
+        device = torch_module.device("cpu")
         _tokenizer = AutoTokenizer.from_pretrained(MODEL_DIR)
         _model = AutoModelForSequenceClassification.from_pretrained(MODEL_DIR)
         _model.to(device)

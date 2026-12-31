@@ -12,7 +12,7 @@ export default function HistoryPanel({
       <div className="px-5 py-4 border-b border-ink/10 flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-ink">My video space</h3>
-          <p className="text-xs text-ink-muted/80 mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5">
             Every video you analyze is saved to your account.
           </p>
         </div>
@@ -26,7 +26,7 @@ export default function HistoryPanel({
       {!loading && analyses.length === 0 && (
         <div className="px-5 py-8 text-center">
           <p className="text-sm text-ink-muted">No saved videos yet.</p>
-          <p className="text-xs text-ink-muted/80 mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             Analyze a YouTube link and it will appear here.
           </p>
         </div>
@@ -48,11 +48,11 @@ export default function HistoryPanel({
                   <p className="text-sm font-medium text-ink truncate">
                     {analysis.video_title || `Video ${analysis.video_id || ""}`}
                   </p>
-                  <p className="text-xs text-ink-muted/80 mt-0.5">
+                  <p className="text-xs text-ink-muted mt-0.5">
                     {analysis.total_comments ?? 0} comments ·{" "}
                     {MODEL_NAMES[analysis.model] || analysis.model || "model"}
                   </p>
-                  <p className="text-[11px] text-ink-muted/80 mt-0.5">
+                  <p className="text-[11px] text-ink-muted mt-0.5">
                     {formatDate(analysis.created_at)}
                   </p>
                 </button>
@@ -71,7 +71,7 @@ export default function HistoryPanel({
                   <button
                     type="button"
                     onClick={() => onDelete(analysis.id)}
-                    className="px-2 py-1 text-xs text-ink-muted/80 hover:text-red-600"
+                    className="px-2 py-1 text-xs text-ink-muted hover:text-red-600"
                     title="Delete saved analysis"
                   >
                     ✕

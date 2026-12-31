@@ -73,7 +73,7 @@ class ContactForm(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     url: str
-    model: Literal["rule_based", "tfidf", "lstm", "bert"] = "rule_based"
+    model: Literal["rule_based", "tfidf", "lstm", "bert"] = "tfidf"
 
 
 def _sentiment_summary(results: list[dict]) -> tuple[dict[str, int], dict[str, float]]:
@@ -230,6 +230,10 @@ def analyze(body: AnalyzeRequest, user: CurrentUser | None = Depends(optional_cu
 
     details = get_video_details(body.url)
     video_title = details.get("title") or "YouTube video"
+    thumbnail = details.get("thumbnail") or (
+        f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+    )
+    total_video_comments = details.get("comment_count")
 
     comment_payload = []
     for index, comment in enumerate(comments):
@@ -266,6 +270,9 @@ def analyze(body: AnalyzeRequest, user: CurrentUser | None = Depends(optional_cu
         "video_url": body.url,
         "video_title": video_title,
         "channel_title": details.get("channel_title"),
+        "thumbnail": thumbnail,
+        "total_video_comments": total_video_comments,
+        "comment_order": "relevance",
         "model_used": body.model,
         "identity_model_used": identity_model_used,
         "analysis_method": "rule_based" if body.model == "rule_based" else "trained_model",

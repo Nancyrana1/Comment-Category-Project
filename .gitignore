@@ -50,7 +50,8 @@ tools/
 /comment_test.csv
 /backend/data/
 
-# Heavy model artifacts (BERT/LSTM are too large for git; deploy uses TF-IDF)
+# Heavy model artifacts (BERT/LSTM are too large for git; they live in the
+# NANCYRANA/commentiq-models HF repo and are mounted into the Space)
 backend/trained/bert_model/
 backend/trained/identity_bert/
 backend/trained/*.keras

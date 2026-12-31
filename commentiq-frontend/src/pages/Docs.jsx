@@ -1,6 +1,27 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
+import {
+  IDENTITY_BY_MODEL,
+  IDENTITY_DATASET,
+  IDENTITY_DIMENSIONS,
+  SENTIMENT_BY_MODEL,
+  SENTIMENT_DATASET,
+  formatAccuracy,
+  formatScore,
+} from "../lib/modelMetrics";
+
+function sentimentSummary(id) {
+  const m = SENTIMENT_BY_MODEL[id];
+  return `${formatAccuracy(m.accuracy)} accuracy · ${formatScore(m.macro.f1)} macro F1 · ${formatScore(m.macro.precision)} precision · ${formatScore(m.macro.recall)} recall`;
+}
+
+function identitySummary(id) {
+  const m = IDENTITY_BY_MODEL[id];
+  if (!m?.macroAvg) return "Keyword fallback (not scored)";
+  return `${formatScore(m.macroAvg.f1)} avg macro F1`;
+}
+
 const NAV_ITEMS = [
   { id: "overview", label: "Overview" },
   { id: "how-it-works", label: "How it works" },
@@ -12,36 +33,44 @@ const NAV_ITEMS = [
 
 const MODEL_ROWS = [
   {
+    id: "rule_based",
     name: "Rule-based baseline",
-    badge: "Ready",
+    badge: "Baseline",
     time: "Fast",
-    accuracy: "Not measured",
+    accuracy: sentimentSummary("rule_based"),
+    identity: identitySummary("rule_based"),
     best: "A quick, transparent baseline",
-    desc: "Uses lightweight keyword and emoji cues. It is always available, but may miss context, sarcasm, or unfamiliar slang.",
+    desc: "Uses lightweight keyword and emoji cues for sentiment, plus bilingual keywords for Hinglish identity references. It is always available, but may miss context, sarcasm, or unfamiliar slang.",
   },
   {
+    id: "tfidf",
     name: "TF-IDF + Logistic Regression",
-    badge: "Trained",
+    badge: "Recommended",
     time: "Fast CPU inference",
-    accuracy: "Held-out scores in TRAINING.md",
-    best: "A lightweight first pass",
-    desc: "Learns weighted word and phrase patterns from annotated Hinglish YouTube comments and English identity annotations.",
+    accuracy: sentimentSummary("tfidf"),
+    identity: identitySummary("tfidf"),
+    best: "The default, strongest overall baseline",
+    desc: "Learns weighted word and phrase patterns from annotated Hinglish YouTube comments and English identity annotations. It is the default model and the strongest overall on the held-out split.",
   },
   {
+    id: "lstm",
     name: "LSTM",
     badge: "Trained",
     time: "CPU inference",
-    accuracy: "Held-out scores in TRAINING.md",
+    accuracy: sentimentSummary("lstm"),
+    identity: identitySummary("lstm"),
     best: "Sequence-aware sentiment",
-    desc: "Reads token sequences to learn word-order patterns in comments. Its evaluation score is close to TF-IDF on this dataset.",
+    desc: "Reads token sequences to learn word-order patterns in comments. Its sentiment score is close to TF-IDF; the identity heads were trained on a 60,000-row sample.",
   },
   {
+    id: "bert",
     name: "Multilingual BERT",
     badge: "Trained",
     time: "Slow on CPU",
-    accuracy: "Held-out scores in TRAINING.md",
+    accuracy: sentimentSummary("bert"),
+    identity: identitySummary("bert"),
     best: "Context-heavy multilingual text",
-    desc: "Multilingual BERT with task heads. The sentiment head is rebuilt on frozen features; the identity head is a capped CPU run.",
+    desc: "Multilingual BERT with task heads. The sentiment head is rebuilt on frozen features; the identity head is an experimental capped CPU run on 1,500 rows.",
   },
 ];
 
@@ -77,7 +106,7 @@ const SENTIMENTS = [
 const TROUBLES = [
   {
     q: "Can't log in?",
-    a: "Double-check your credentials. If you just signed up, check your email for a verification link from Clerk.",
+    a: "Double-check your credentials. If you just signed up, check your email for a verification code from Clerk. You can also email nainarana341@gmail.com for help.",
   },
   {
     q: "YouTube link not working?",
@@ -188,22 +217,42 @@ export default function Docs() {
           {/* ML MODELS */}
           <section id="models" className="scroll-mt-28">
             <h2 className="mb-2 font-display text-3xl tracking-[-0.02em]">ML Models</h2>
-            <p className="mb-8 text-sm text-ink-muted">
-              Three trained models and a quick baseline. Scores below are from the
-              same held-out video split.
+            <p className="mb-4 text-sm leading-6 text-ink-muted">
+              Three trained models and a quick baseline, scored on held-out
+              data the models never saw during training.
             </p>
 
+            <div className="mb-6 grid gap-3 rounded-2xl border border-accent/20 bg-accent-soft/60 px-5 py-4 text-xs leading-6 text-ink-muted sm:grid-cols-2">
+              <p>
+                <strong className="font-semibold text-ink">
+                  Sentiment test set:
+                </strong>{" "}
+                {SENTIMENT_DATASET.test} comments from{" "}
+                {SENTIMENT_DATASET.testVideos} unseen Hinglish videos (grouped
+                split from {SENTIMENT_DATASET.total.toLocaleString()} labeled
+                comments across {SENTIMENT_DATASET.videos} videos).
+              </p>
+              <p>
+                <strong className="font-semibold text-ink">
+                  Identity test set:
+                </strong>{" "}
+                {IDENTITY_DATASET.test.toLocaleString()} English comments from a{" "}
+                {IDENTITY_DATASET.total.toLocaleString()}-comment dataset. The
+                BERT identity run used a 2,000-row test sample.
+              </p>
+            </div>
+
             <div className="space-y-4">
-              {MODEL_ROWS.map((m, i) => (
+              {MODEL_ROWS.map((m) => (
                 <div
-                  key={i}
+                  key={m.id}
                   className="rounded-2xl border border-ink/10 bg-white p-6 shadow-soft transition-colors hover:border-accent/40"
                 >
                   <div className="mb-3 flex flex-wrap items-center gap-3">
                     <h3 className="font-semibold text-ink">{m.name}</h3>
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                        m.badge === "Trained"
+                        m.badge !== "Baseline"
                           ? "border-accent/20 bg-accent-soft text-accent"
                           : "border-ink/10 bg-paper-deep text-ink-muted"
                       }`}
@@ -216,19 +265,96 @@ export default function Docs() {
                     {m.desc}
                   </p>
 
-                  <div className="flex flex-wrap gap-6 border-t border-ink/5 pt-3 text-xs text-ink-muted">
-                    <span>
+                  <div className="space-y-1.5 border-t border-ink/5 pt-3 text-xs leading-5 text-ink-muted">
+                    <p>
+                      <span className="font-medium text-ink">Sentiment</span> —{" "}
+                      {m.accuracy}
+                    </p>
+                    <p>
+                      <span className="font-medium text-ink">Identity</span> —{" "}
+                      {m.identity}
+                    </p>
+                    <p>
                       <span className="font-medium text-ink">Speed</span> — {m.time}
-                    </span>
-                    <span>
-                      <span className="font-medium text-ink">Accuracy</span> — {m.accuracy}
-                    </span>
-                    <span>
-                      <span className="font-medium text-ink">Best for</span> — {m.best}
-                    </span>
+                      {" · "}
+                      <span className="font-medium text-ink">Best for</span> —{" "}
+                      {m.best}
+                    </p>
                   </div>
                 </div>
               ))}
+            </div>
+
+            <div className="mt-6 overflow-hidden rounded-2xl border border-ink/10 bg-white">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-ink/10 text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+                      <th className="px-4 py-3 font-medium">Identity model</th>
+                      {IDENTITY_DIMENSIONS.map((dim) => (
+                        <th key={dim.id} className="px-3 py-3 text-right font-medium">
+                          {dim.label}
+                          <br />
+                          <span className="normal-case tracking-normal">
+                            acc / macro F1
+                          </span>
+                        </th>
+                      ))}
+                      <th className="px-4 py-3 text-right font-medium">
+                        Avg macro F1
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {["rule_based", "tfidf", "lstm", "bert"].map((id) => {
+                      const model = IDENTITY_BY_MODEL[id];
+                      return (
+                        <tr
+                          key={id}
+                          className="border-b border-ink/5 last:border-0"
+                        >
+                          <td className="px-4 py-3 font-medium text-ink">
+                            {model.name}
+                          </td>
+                          {IDENTITY_DIMENSIONS.map((dim) => {
+                            const cell = model.dimensions?.[dim.id];
+                            return (
+                              <td
+                                key={dim.id}
+                                className="px-3 py-3 text-right font-mono text-ink"
+                              >
+                                {cell ? (
+                                  <>
+                                    {formatAccuracy(cell.accuracy)}
+                                    <span className="text-ink-muted">
+                                      {" "}
+                                      / {formatScore(cell.f1)}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="text-ink-muted">—</span>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="px-4 py-3 text-right font-mono font-semibold text-ink">
+                            {model.macroAvg
+                              ? formatScore(model.macroAvg.f1)
+                              : "Not scored"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="border-t border-ink/10 px-4 py-3 text-xs leading-5 text-ink-muted">
+                Identity accuracy is dominated by the{" "}
+                <code className="font-mono">none</code> class, which is why
+                macro F1 is the more honest measure for rare groups. Rule-based
+                identity is a Hinglish keyword fallback and has no held-out
+                score.
+              </p>
             </div>
           </section>
 
@@ -314,7 +440,7 @@ export default function Docs() {
                 >
                   <summary className="flex cursor-pointer select-none list-none items-center justify-between px-5 py-4 font-medium text-ink transition hover:bg-paper-deep/50">
                     {t.q}
-                    <span className="text-lg text-ink-muted/80 transition-transform duration-200 group-open:rotate-180">
+                    <span className="text-lg text-ink-muted transition-transform duration-200 group-open:rotate-180">
                       ↓
                     </span>
                   </summary>

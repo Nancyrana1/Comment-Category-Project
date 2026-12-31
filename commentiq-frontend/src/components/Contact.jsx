@@ -7,7 +7,7 @@ const API_BASE =
   import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
 
 const inputClass =
-  "w-full px-4 py-3 text-sm text-white placeholder:text-white/35 " +
+  "w-full px-4 py-3 text-sm text-white placeholder:text-white/55 " +
   "bg-white/[0.04] border border-white/10 rounded-xl outline-none transition " +
   "hover:border-white/20 focus:border-[#8FD8CD]/60 " +
   "focus:ring-2 focus:ring-[#8FD8CD]/15";
@@ -100,10 +100,10 @@ export default function Contact() {
             <h2 className="mb-6 font-display text-4xl leading-tight tracking-[-0.02em] text-white sm:text-5xl">
               Have a question?
               <br />
-              <span className="text-white/45">Let&apos;s talk.</span>
+              <span className="text-white/75">Let&apos;s talk.</span>
             </h2>
 
-            <p className="mb-10 max-w-sm text-base leading-relaxed text-white/55">
+            <p className="mb-10 max-w-sm text-base leading-relaxed text-white/75">
               Whether it&apos;s a bug, an idea, or just feedback — every message
               gets read. Reply usually within a day or two.
             </p>
@@ -119,7 +119,15 @@ export default function Contact() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-white">Email</p>
-                  <p className="mt-0.5 text-sm text-white/45">Replies within 1–2 business days</p>
+                  <a
+                    href="mailto:nainarana341@gmail.com"
+                    className="mt-0.5 block text-sm text-white/75 underline decoration-white/30 underline-offset-4 transition hover:text-[#8FD8CD]"
+                  >
+                    nainarana341@gmail.com
+                  </a>
+                  <p className="mt-0.5 text-sm text-white/65">
+                    Replies within 1–2 business days
+                  </p>
                 </div>
               </div>
 
@@ -135,7 +143,7 @@ export default function Contact() {
                     href="https://github.com/Nancyrana1"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-0.5 block text-sm text-white/45 transition hover:text-[#8FD8CD]"
+                    className="mt-0.5 block text-sm text-white/75 transition hover:text-[#8FD8CD]"
                   >
                     github.com/Nancyrana1
                   </a>
@@ -156,7 +164,7 @@ export default function Contact() {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium uppercase tracking-wider text-white/45">
+                <label className="block text-xs font-medium uppercase tracking-wider text-white/75">
                   Name
                 </label>
                 <input
@@ -170,7 +178,7 @@ export default function Contact() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium uppercase tracking-wider text-white/45">
+                <label className="block text-xs font-medium uppercase tracking-wider text-white/75">
                   Email
                 </label>
                 <input
@@ -186,7 +194,7 @@ export default function Contact() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium uppercase tracking-wider text-white/45">
+              <label className="block text-xs font-medium uppercase tracking-wider text-white/75">
                 Message
               </label>
               <textarea

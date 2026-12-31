@@ -23,7 +23,11 @@ def get_video_id(url: str) -> str:
         match = re.search(pattern, url)
         if match:
             return match.group(1)
-    raise ValueError(f"Invalid YouTube URL: {url}")
+    raise ValueError(
+        "Invalid YouTube URL. Use a full link like "
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ or "
+        "https://youtu.be/dQw4w9WgXcQ."
+    )
 
 
 def get_video_details(video_url: str) -> dict:
@@ -35,19 +39,33 @@ def get_video_details(video_url: str) -> dict:
     try:
         video_id = get_video_id(video_url)
         response = youtube.videos().list(
-            part="snippet",
+            part="snippet,statistics",
             id=video_id,
         ).execute()
         items = response.get("items", [])
         if not items:
             return {}
         snippet = items[0]["snippet"]
+        statistics = items[0].get("statistics", {})
+        thumbnails = snippet.get("thumbnails", {})
+        thumbnail = ""
+        for size in ("maxres", "standard", "high", "medium", "default"):
+            candidate = thumbnails.get(size, {}).get("url", "")
+            if candidate:
+                thumbnail = candidate
+                break
+        raw_comment_count = statistics.get("commentCount")
+        try:
+            comment_count = int(raw_comment_count) if raw_comment_count is not None else None
+        except (TypeError, ValueError):
+            comment_count = None
         return {
             "video_id": video_id,
             "title": snippet.get("title", ""),
             "channel_title": snippet.get("channelTitle", ""),
             "published_at": snippet.get("publishedAt", ""),
-            "thumbnail": snippet.get("thumbnails", {}).get("default", {}).get("url", ""),
+            "thumbnail": thumbnail,
+            "comment_count": comment_count,
         }
     except (HttpError, ValueError, KeyError):
         return {}

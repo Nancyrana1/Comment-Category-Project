@@ -39,7 +39,9 @@ export default function CommentExplorer({ comments }) {
   const [sentiment, setSentiment] = useState("all");
   const [dimension, setDimension] = useState("all");
   const [group, setGroup] = useState("all");
-  const [visible, setVisible] = useState(40);
+  const filterKey = `${query}|${sentiment}|${dimension}|${group}`;
+  const [visibleState, setVisibleState] = useState({ key: filterKey, count: 40 });
+  const visible = visibleState.key === filterKey ? visibleState.count : 40;
 
   const normalised = useMemo(
     () => (Array.isArray(comments) ? comments.map(normalise) : []),
@@ -63,6 +65,8 @@ export default function CommentExplorer({ comments }) {
   }, [normalised, query, sentiment, dimension, group]);
 
   const groups = dimension === "all" ? [] : Object.keys(IDENTITY_DISPLAY[dimension] || {});
+  const shown = Math.min(visible, filtered.length);
+  const isFiltered = filtered.length !== normalised.length;
 
   return (
     <section className="bg-white border border-ink/10 rounded-2xl overflow-hidden">
@@ -70,11 +74,13 @@ export default function CommentExplorer({ comments }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h3 className="text-sm font-semibold text-ink">Comment explorer</h3>
-            <p className="text-xs text-ink-muted/80 mt-0.5">
-              {filtered.length} of {normalised.length} comments shown
+            <p className="text-xs text-ink-muted mt-0.5">
+              {isFiltered
+                ? `Showing ${shown} of ${filtered.length} matching comments (${normalised.length} total)`
+                : `Showing ${shown} of ${normalised.length} comments`}
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-ink-muted/80">
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
             <span>Sentiment</span>
             <div className="flex rounded-lg border border-ink/10 overflow-hidden">
               {["all", ...SENTIMENTS].map((value) => (
@@ -100,7 +106,7 @@ export default function CommentExplorer({ comments }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search comments…"
-            className="px-3 py-2 text-sm border border-ink/10 rounded-lg outline-none focus:border-accent"
+            className="px-3 py-2 text-sm border border-ink/10 rounded-lg outline-none focus:border-accent placeholder:text-ink-muted/70"
           />
           <select
             value={dimension}
@@ -145,6 +151,9 @@ export default function CommentExplorer({ comments }) {
             {filtered.slice(0, visible).map((comment, index) => {
               const confidence = comment.sentiment.confidence;
               const chips = identityChips(comment.identity);
+              const identityMethod = DIMENSIONS.map(
+                (name) => comment.identity?.[name]?.method,
+              ).find(Boolean);
               return (
                 <li key={`${index}-${comment.text.slice(0, 24)}`} className="px-5 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -184,11 +193,10 @@ export default function CommentExplorer({ comments }) {
                     </div>
                   )}
 
-                  <p className="text-[11px] text-ink-muted/80 mt-2">
+                  <p className="text-[11px] text-ink-muted mt-2">
                     {comment.author ? `${comment.author} · ` : ""}
                     {comment.likes != null ? `${comment.likes} likes` : "No likes data"}
-                    {comment.identity?.race?.method &&
-                      ` · identity via ${comment.identity.race.method}`}
+                    {identityMethod && ` · identity via ${identityMethod}`}
                   </p>
                 </li>
               );
@@ -198,10 +206,12 @@ export default function CommentExplorer({ comments }) {
             <div className="px-5 py-3 border-t border-gray-100 text-center">
               <button
                 type="button"
-                onClick={() => setVisible((value) => value + 40)}
+                onClick={() =>
+                  setVisibleState({ key: filterKey, count: visible + 40 })
+                }
                 className="text-sm text-ink-muted hover:text-ink underline"
               >
-                Show more comments
+                Show 40 more ({filtered.length - shown} remaining)
               </button>
             </div>
           )}

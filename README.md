@@ -1,10 +1,14 @@
 # CommentIQ
 
-Link ---  https://commentiq-frontend.vercel.app
+**Live site:** <https://commentiq-app.vercel.app>  
+**API:** <https://nancyrana-commentiq-api.hf.space>  
+(Mirror: <https://commentiq-frontend.vercel.app> — both Vercel domains serve the same deployment.)
 
 CommentIQ analyzes public YouTube comments for **sentiment** and **identity /
 target-group references**, and keeps each user's analyzed videos in a private
-personal space.
+personal space. It supports English and Hinglish comments, and **TF-IDF is the
+default model** (shown as “Recommended”). The landing page includes a one-click
+“Try a sample Hinglish video” analysis; only signed-in analyses are saved.
 
 ## What it predicts
 
@@ -73,71 +77,75 @@ configured. The local `.env` points at the Clerk development instance — replac
 it with your production instance and set `ALLOW_DEV_AUTH=false` before
 deploying.
 
-## Deployment
+## Deployment (current live setup)
 
-Frontend (Vercel): <https://commentiq-frontend.vercel.app>
+The site is hosted entirely on free tiers — no credit card and no paid usage.
 
-### Backend on the demo PC (current live setup)
+| Piece | Host | URL |
+|---|---|---|
+| Frontend (React/Vite) | Vercel | <https://commentiq-app.vercel.app> (alias, production) |
+| Frontend default domain | Vercel | <https://commentiq-frontend.vercel.app> |
+| API (FastAPI, all 4 models) | Hugging Face ZeroGPU Space `NANCYRANA/commentiq-api` | <https://nancyrana-commentiq-api.hf.space> |
+| Model artifacts (~1.4 GB) | Public HF model repo `NANCYRANA/commentiq-models`, mounted at `/app/trained` | — |
+| SQLite history backups | Private HF dataset repo `NANCYRANA/commentiq-data` | — |
 
-The Modal workspace is currently disabled after reaching its credit limit, so
-the live frontend is pointed at the full-model backend running on the demo PC
-through a Cloudflare quick tunnel:
+> Note: `commentiq.vercel.app` was already claimed by a different project, so
+> the clean production alias is `commentiq-app.vercel.app`.
 
-```powershell
-.\start-public-demo.ps1
-```
+### Backend on Hugging Face Spaces
 
-The script starts `uvicorn` on port 8000 if it is not already running, opens a
-quick tunnel, waits for `/health`, and redeploys Vercel with the new
-`VITE_API_URL`. It needs `backend\.env`, the backend venv, an installed
-`cloudflared` (downloaded to `tools\` on first use), and a logged-in Vercel CLI.
-Keep the PC on and awake while the site is being reviewed. After a reboot run
-the script again; the tunnel URL changes on every run.
+`backend/hf_space/app.py` is the Space entry point. It starts uvicorn on port
+7860, sends the ZeroGPU startup report, restores SQLite history from
+`NANCYRANA/commentiq-data`, warms all models once, then serves FastAPI.
 
-### Permanent backend on Modal (prepared)
+- All four models (rule-based, TF-IDF, LSTM, BERT) run on **CPU only** inside the
+  Space, using the same preprocessing, saved artifacts and pinned library
+  versions as local training. BERT is forced to CPU so ZeroGPU's emulated CUDA
+  never changes predictions. Parity with local runs was verified on 200
+  comments: 0 sentiment mismatches and 0 identity mismatches for every model.
+- Requests are capped at 200 comments (`MAX_COMMENTS_PER_REQUEST`, fetched in
+  relevance order), and transformer inputs are truncated (128 tokens for
+  sentiment, 64 for identity).
+- SQLite history at `/tmp/commentiq/commentiq.db` is restored on container
+  start and uploaded back to `NANCYRANA/commentiq-data` after each write
+  (`/analyze`, `/analyses*`, `/contact`).
+- The `/analyze` response includes `thumbnail`, `total_video_comments` and
+  `comment_order` so the UI can identify the video and state the comment scope
+  (“Top 200 comments by relevance · ~N total comments on YouTube”).
+- Necessary Space secrets: `YOUTUBE_API_KEY`, `CLERK_ISSUER`, `CLERK_JWKS_URL`,
+  `HF_TOKEN`. Variables include
+  `CORS_ORIGINS=https://commentiq-app.vercel.app,https://commentiq-frontend.vercel.app,http://localhost:5173,http://127.0.0.1:5173`,
+  `ALLOW_DEV_AUTH=false`, `PRELOAD_MODELS=1`, `DATABASE_PATH=/tmp/commentiq/commentiq.db`.
 
-`backend/modal_app.py` packages the same backend as a serverless CPU container
-on Modal:
-
-- All model artifacts are stored in the `commentiq-models` Modal Volume, mounted
-  at `/app/trained` and loaded once when a container starts. The same pinned
-  library versions as local training are installed in the image, so predictions
-  match local runs (verified by `modal run modal_app.py`).
-- Saved videos and users live in SQLite on the `commentiq-data` Volume at
-  `/app/data/commentiq.db`; the volume is committed after write requests.
-- The container scales to zero when idle and wakes on the next request (cold
-  start is about 45 seconds while the models load).
-- Requests are capped at 200 comments (`MAX_COMMENTS_PER_REQUEST`), and
-  transformer inputs are truncated (128 tokens for sentiment, 64 for identity).
-
-Update the backend after changing code or model artifacts:
+Deploy backend code (the script uploads `main.py`, `auth.py`, `storage.py`,
+`contact_email.py`, `models/`, `services/`, `utils/`, `data/raw_comments.csv`
+and the `hf_space/` files in one commit):
 
 ```powershell
 cd backend
-.\venv\Scripts\python.exe -m pip install modal
-.\venv\Scripts\modal.exe token new          # once per machine
-.\venv\Scripts\modal.exe secret create commentiq-secrets --from-dotenv .env --force
-.\venv\Scripts\modal.exe deploy modal_app.py
+.\venv\Scripts\python.exe deploy_hf_space.py --code
 ```
 
-To replace model artifacts, upload the contents of `backend/trained` into the
-root of the `commentiq-models` volume so `modal volume ls commentiq-models`
-lists `bert_model`, `identity_bert`, `tfidf_vectorizer.pkl` and the other
-artifacts directly (not under a nested `trained/` folder).
+`--models` re-uploads `backend/trained/` to the model repo; omit it unless model
+artifacts change. After a restart `/health` reports all 8 model flags `true`
+(about 35 seconds).
 
-Update the frontend:
+### Frontend on Vercel
 
 ```powershell
 cd commentiq-frontend
 vercel --prod --yes `
-  --build-env "VITE_API_URL=https://nancyrana0341--commentiq-api.us-east.modal.run" `
+  --build-env "VITE_API_URL=https://nancyrana-commentiq-api.hf.space" `
   --build-env "VITE_CLERK_PUBLISHABLE_KEY=<clerk publishable key>"
+vercel alias set <new-production-deployment-url> commentiq-app.vercel.app
 ```
 
-(Replace `VITE_API_URL` with the Modal URL or the active tunnel URL.)
+If the frontend domain changes, update `CORS_ORIGINS` on the Space (Space
+settings → Variables and secrets) so browser requests are allowed.
 
-Set `CORS_ORIGINS` in `modal_app.py` if the frontend domain changes. If you
-rotate `YOUTUBE_API_KEY`, update the Modal secret and redeploy.
+The repository still contains the earlier `start-public-demo.ps1` (PC + tunnel)
+and `backend/modal_app.py` (Modal) scripts for reference, but neither is used by
+the live site.
 
 ## Data and training
 

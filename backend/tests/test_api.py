@@ -47,7 +47,12 @@ def _mock_youtube(monkeypatch, comments=None):
     monkeypatch.setattr(
         main,
         "get_video_details",
-        lambda url: {"title": "Test video", "channel_title": "Test channel"},
+        lambda url: {
+            "title": "Test video",
+            "channel_title": "Test channel",
+            "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+            "comment_count": 12345,
+        },
     )
 
 
@@ -89,6 +94,10 @@ def test_analyze_returns_sentiment_and_identity(monkeypatch):
     assert payload["saved"] is True
     assert payload["analysis_id"]
     assert payload["video_title"] == "Test video"
+    assert payload["channel_title"] == "Test channel"
+    assert payload["thumbnail"].endswith("maxresdefault.jpg")
+    assert payload["total_video_comments"] == 12345
+    assert payload["comment_order"] == "relevance"
     assert set(payload["sentiment"]["percentages"]) == {
         "positive",
         "neutral",
@@ -113,6 +122,40 @@ def test_analyze_with_tfidf_models(monkeypatch):
     assert payload["identity_model_used"] == "tfidf"
     assert payload["comments"][1]["identity"]["race"]["label"] == "black"
     assert payload["comments"][1]["sentiment"]["confidence"] is not None
+
+
+def test_analyze_defaults_to_tfidf(monkeypatch):
+    _mock_youtube(monkeypatch)
+    response = client.post(
+        "/analyze",
+        json={"url": "https://youtu.be/dQw4w9WgXcQ"},
+        headers=user_headers(),
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["model_used"] == "tfidf"
+    assert payload["identity_model_used"] == "tfidf"
+    assert payload["comments"][0]["sentiment"]["confidence"] is not None
+
+
+def test_invalid_url_error_includes_example(monkeypatch):
+    def boom(url, max_results=None):
+        raise ValueError(
+            "Invalid YouTube URL. Use a full link like "
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ or "
+            "https://youtu.be/dQw4w9WgXcQ."
+        )
+
+    monkeypatch.setattr(main, "get_video_comments", boom)
+    response = client.post(
+        "/analyze",
+        json={"url": "not-a-url"},
+        headers=user_headers(),
+    )
+    assert response.status_code == 400
+    detail = response.json()["detail"]
+    assert "youtube.com/watch?v=" in detail
+    assert "youtu.be/" in detail
 
 
 def test_anonymous_analysis_is_not_saved(monkeypatch):

@@ -2,6 +2,16 @@
 
 React + Vite + Tailwind + Recharts + Clerk.
 
+- **Live:** <https://commentiq-app.vercel.app> (production alias;
+  `commentiq-frontend.vercel.app` serves the same deployment)
+- **API:** <https://nancyrana-commentiq-api.hf.space>
+
+The default model is **TF-IDF** everywhere. Held-out scores shown on the
+landing page and Docs page live in `src/lib/modelMetrics.js` and match
+`backend/TRAINING.md`. The sample video and URL validation helpers live in
+`src/lib/youtube.js`; the shared video header (thumbnail, title, channel,
+comment scope) is `src/components/VideoResultHeader.jsx`.
+
 ## Setup
 
 ```powershell

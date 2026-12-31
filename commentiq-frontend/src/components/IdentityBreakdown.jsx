@@ -18,7 +18,7 @@ function DimensionCard({ dimension, data }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h4 className="text-sm font-semibold text-ink">{meta.title}</h4>
-          <p className="text-xs text-ink-muted/80 mt-0.5">{meta.description}</p>
+          <p className="text-xs text-ink-muted mt-0.5">{meta.description}</p>
         </div>
         <span
           className="text-[11px] font-medium px-2 py-0.5 rounded-full"
@@ -29,14 +29,14 @@ function DimensionCard({ dimension, data }) {
       </div>
 
       {entries.length === 0 ? (
-        <p className="text-sm text-ink-muted/80 mt-5">No references detected.</p>
+        <p className="text-sm text-ink-muted mt-5">No references detected.</p>
       ) : (
         <div className="mt-4 space-y-2.5">
           {entries.map(([label, count]) => (
             <div key={label}>
               <div className="flex items-center justify-between text-xs text-ink-muted">
                 <span className="font-medium">{display[label] || label}</span>
-                <span className="text-ink-muted/80">
+                <span className="text-ink-muted">
                   {count} · {data.percentages?.[label] ?? 0}%
                 </span>
               </div>
@@ -78,15 +78,15 @@ function SentimentByGroup({ identity }) {
           <h4 className="text-sm font-semibold text-ink">
             Sentiment by target group
           </h4>
-          <p className="text-xs text-ink-muted/80 mt-0.5">
+          <p className="text-xs text-ink-muted mt-0.5">
             Sentiment of comments that mention each group.
           </p>
         </div>
-        <span className="text-[11px] text-ink-muted/80">Predictions, not ground truth</span>
+        <span className="text-[11px] text-ink-muted">Predictions, not ground truth</span>
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-ink-muted/80 mt-5">No target groups detected.</p>
+        <p className="text-sm text-ink-muted mt-5">No target groups detected.</p>
       ) : (
         <div className="mt-4 space-y-3">
           {rows.map((row) => (
@@ -94,11 +94,11 @@ function SentimentByGroup({ identity }) {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-ink font-medium">
                   {row.display}
-                  <span className="ml-1.5 text-ink-muted/80 font-normal capitalize">
+                  <span className="ml-1.5 text-ink-muted font-normal capitalize">
                     ({row.dimension})
                   </span>
                 </span>
-                <span className="text-ink-muted/80">{row.total} comments</span>
+                <span className="text-ink-muted">{row.total} comments</span>
               </div>
               <div className="flex h-2 rounded-full overflow-hidden bg-paper-deep mt-1">
                 <div
@@ -120,7 +120,7 @@ function SentimentByGroup({ identity }) {
                   }}
                 />
               </div>
-              <div className="flex gap-3 text-[11px] text-ink-muted/80 mt-1">
+              <div className="flex gap-3 text-[11px] text-ink-muted mt-1">
                 <span>Positive {row.counts.positive}</span>
                 <span>Neutral {row.counts.neutral}</span>
                 <span>Negative {row.counts.negative}</span>

@@ -127,7 +127,7 @@ export default function Features() {
               <h3 className="mb-3 font-display text-2xl leading-snug text-white sm:text-3xl">
                 Sentiment, at a glance
               </h3>
-              <p className="max-w-md text-sm leading-6 text-white/55">
+              <p className="max-w-md text-sm leading-6 text-white/75">
                 Compare positive, neutral and negative shares for comments
                 classified by the selected model.
               </p>
@@ -137,8 +137,8 @@ export default function Features() {
               {SENTIMENT_SAMPLE.map((item) => (
                 <div key={item.label}>
                   <div className="flex justify-between text-[11px]">
-                    <span className="text-white/50">{item.label}</span>
-                    <span className="font-mono text-white/70">
+                    <span className="text-white/75">{item.label}</span>
+                    <span className="font-mono text-white/90">
                       {item.value}%
                     </span>
                   </div>
@@ -204,23 +204,23 @@ export default function Features() {
                 Model status
               </h3>
               <p className="mb-5 text-sm leading-6 text-ink-muted">
-                Start with a quick rule-based baseline or compare the trained
-                TF-IDF, LSTM and BERT models.
+                TF-IDF is the default. Compare it with the trained LSTM and BERT
+                models, or drop back to the quick rule-based baseline.
               </p>
             </div>
 
             <div className="space-y-2 border-t border-ink/10 pt-4">
               {[
-                { name: "Rules", label: "Available" },
-                { name: "TF-IDF", label: "Trained" },
-                { name: "LSTM", label: "Trained" },
-                { name: "BERT", label: "Trained" },
+                { name: "TF-IDF", label: "Default · 70.3% accuracy" },
+                { name: "LSTM", label: "Trained · 67.8% accuracy" },
+                { name: "BERT", label: "Trained · 64.1% accuracy" },
+                { name: "Rules", label: "Baseline · 58.1% accuracy" },
               ].map((item) => (
                 <div key={item.name} className="flex items-center gap-3">
-                  <span className="w-14 font-mono text-xs text-ink-muted">
+                  <span className="w-14 font-mono text-xs font-medium text-ink">
                     {item.name}
                   </span>
-                  <span className="ml-auto text-xs text-ink-muted/80">
+                  <span className="ml-auto text-xs text-ink-muted">
                     {item.label}
                   </span>
                 </div>
@@ -244,9 +244,10 @@ export default function Features() {
                 Evaluate, then compare
               </h3>
               <p className="text-sm leading-6 text-ink-muted">
-                Training reports precision, recall and F1. With enough video
-                sources, evaluation holds out complete videos to reduce
-                leakage.
+                Every trained model is scored on held-out data the model never
+                saw. Sentiment splits by whole video to reduce leakage, and
+                full precision, recall and F1 tables are published on this
+                page.
               </p>
             </div>
           </motion.div>

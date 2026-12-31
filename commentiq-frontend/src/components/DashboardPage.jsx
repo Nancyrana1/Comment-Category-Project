@@ -5,9 +5,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -19,12 +16,33 @@ import { Link, useNavigate } from "react-router-dom";
 import CommentExplorer from "./CommentExplorer";
 import HistoryPanel from "./HistoryPanel";
 import IdentityBreakdown from "./IdentityBreakdown";
+import VideoResultHeader from "./VideoResultHeader";
 import { apiFetch } from "../lib/api";
 import {
   MODEL_NAMES,
   SENTIMENT_COLORS,
   formatPercent,
 } from "../lib/identity";
+import {
+  SAMPLE_VIDEO_LABEL,
+  SAMPLE_VIDEO_URL,
+  youtubeUrlError,
+} from "../lib/youtube";
+
+const MODEL_OPTIONS = [
+  {
+    id: "tfidf",
+    label: "TF-IDF",
+    sub: "Recommended · logistic regression",
+  },
+  { id: "lstm", label: "LSTM", sub: "BiLSTM" },
+  { id: "bert", label: "BERT", sub: "Multilingual" },
+  {
+    id: "rule_based",
+    label: "Rule-based",
+    sub: "Baseline · lexicon + keywords",
+  },
+];
 
 const PIE_COLORS = {
   Positive: SENTIMENT_COLORS.positive,
@@ -32,20 +50,13 @@ const PIE_COLORS = {
   Negative: SENTIMENT_COLORS.negative,
 };
 
-const MODEL_OPTIONS = [
-  { id: "rule_based", label: "Rule-based", sub: "Lexicon + keywords" },
-  { id: "tfidf", label: "TF-IDF", sub: "Logistic regression" },
-  { id: "lstm", label: "LSTM", sub: "BiLSTM" },
-  { id: "bert", label: "BERT", sub: "Multilingual" },
-];
-
 export default function DashboardPage() {
   const { getToken } = useAuth();
   const { user, isLoaded, isSignedIn } = useUser();
   const navigate = useNavigate();
 
   const [url, setUrl] = useState("");
-  const [model, setModel] = useState("rule_based");
+  const [model, setModel] = useState("tfidf");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -110,8 +121,17 @@ export default function DashboardPage() {
     };
   }, [isSignedIn, credentials]);
 
-  const handleAnalyze = async () => {
-    if (!url.trim()) return setError("Please enter a YouTube URL.");
+  const handleAnalyze = async (urlOverride) => {
+    const isOverride = typeof urlOverride === "string";
+    const candidate = (isOverride ? urlOverride : url).trim();
+    if (isOverride) setUrl(candidate);
+
+    const validationError = youtubeUrlError(candidate);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     setError(null);
     setResult(null);
     setActiveAnalysisId(null);
@@ -119,7 +139,7 @@ export default function DashboardPage() {
     try {
       const data = await apiFetch("/analyze", {
         method: "POST",
-        body: { url: url.trim(), model },
+        body: { url: candidate, model },
         ...(await credentials()),
       });
       setResult(data);
@@ -147,7 +167,7 @@ export default function DashboardPage() {
       setResult(data);
       setActiveAnalysisId(analysisId);
       setUrl(data.video_url || "");
-      setModel(data.model_used || "rule_based");
+      setModel(data.model_used || "tfidf");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (selectError) {
       setError(selectError.message || "Could not load that saved analysis.");
@@ -230,7 +250,7 @@ export default function DashboardPage() {
               />
             </svg>
           </Link>
-          <p className="mt-3 text-xs text-ink-muted/80">
+          <p className="mt-3 text-xs text-ink-muted">
             First time here? You can create an account from the same page.
           </p>
         </div>
@@ -272,7 +292,7 @@ export default function DashboardPage() {
             <h1 className="mt-1 font-display text-3xl tracking-[-0.02em] text-ink">
               Your video space
             </h1>
-            <p className="mt-1 text-xs text-ink-muted/80">
+            <p className="mt-1 text-xs text-ink-muted">
               Signed in as {user.primaryEmailAddress?.emailAddress}
             </p>
           </div>
@@ -296,7 +316,7 @@ export default function DashboardPage() {
             <h2 className="text-base font-semibold text-ink mb-1">
               Analyze a video
             </h2>
-            <p className="text-sm text-ink-muted/80 mb-6">
+            <p className="text-sm text-ink-muted mb-6">
               Paste a YouTube link to classify sentiment and the race, religion,
               gender and disability groups referenced in its comments.
             </p>
@@ -305,18 +325,47 @@ export default function DashboardPage() {
               <input
                 type="text"
                 value={url}
-                onChange={(event) => setUrl(event.target.value)}
+                onChange={(event) => {
+                  setUrl(event.target.value);
+                  setError(null);
+                }}
                 onKeyDown={(event) => event.key === "Enter" && handleAnalyze()}
                 placeholder="https://www.youtube.com/watch?v=..."
-                className="flex-1 px-4 py-3 text-sm border border-ink/10 rounded-xl outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition bg-paper-deep/40 focus:bg-white"
+                aria-label="YouTube video URL"
+                className="flex-1 px-4 py-3 text-sm border border-ink/10 rounded-xl outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition bg-paper-deep/40 focus:bg-white placeholder:text-ink-muted/70"
               />
               <button
-                onClick={handleAnalyze}
+                type="button"
+                onClick={() => handleAnalyze()}
                 disabled={loading}
                 className="px-6 py-3 bg-ink hover:bg-ink-soft disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-xl transition shrink-0"
               >
                 {loading ? "Analyzing…" : "Analyze →"}
               </button>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleAnalyze(SAMPLE_VIDEO_URL)}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent transition hover:border-accent/50 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <svg
+                  width="11"
+                  height="11"
+                  viewBox="0 0 12 12"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M2.5 2.2v7.6L10 6 2.5 2.2Z" />
+                </svg>
+                {loading ? "Analyzing sample…" : SAMPLE_VIDEO_LABEL}
+              </button>
+              <p className="text-[11px] text-ink-muted">
+                A Hinglish video review with public comments — one click runs the
+                selected model.
+              </p>
             </div>
 
             <div className="flex flex-wrap gap-2 mt-4">
@@ -343,7 +392,13 @@ export default function DashboardPage() {
                     }`}
                   >
                     <span className="font-medium">{option.label}</span>
-                    <span className="ml-1.5 text-xs text-ink-muted/80">{sub}</span>
+                    <span
+                      className={`ml-1.5 text-xs ${
+                        model === option.id ? "text-white/80" : "text-ink-muted"
+                      }`}
+                    >
+                      {sub}
+                    </span>
                   </button>
                 );
               })}
@@ -381,39 +436,33 @@ export default function DashboardPage() {
                 transition={{ duration: 0.45 }}
                 className="space-y-5"
               >
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-wide text-accent">
-                      Video analysis
-                    </p>
-                    <h2 className="text-xl font-semibold text-ink">
-                      {result.video_title || "Results for this video"}
-                    </h2>
-                    <p className="text-xs text-ink-muted mt-1">
-                      Video ID: {result.video_id}
-                      {result.channel_title ? ` · ${result.channel_title}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {result.saved && (
-                      <span className="text-xs text-emerald-600">Saved to your space</span>
-                    )}
-                    <a
-                      className="text-sm text-ink-muted underline"
-                      href={result.video_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open video
-                    </a>
-                  </div>
+                <div className="bg-white border border-ink/10 rounded-2xl p-5 sm:p-6">
+                  <VideoResultHeader
+                    data={result}
+                    badge={
+                      <span className="rounded-full border border-accent/20 bg-accent-soft px-2.5 py-1 text-accent">
+                        Sentiment:{" "}
+                        {MODEL_NAMES[result.model_used] || result.model_used}
+                        {identityModelLabel
+                          ? ` · Identity: ${identityModelLabel}`
+                          : ""}
+                      </span>
+                    }
+                    action={
+                      result.saved ? (
+                        <span className="text-xs font-semibold text-emerald-700">
+                          Saved to your space
+                        </span>
+                      ) : null
+                    }
+                  />
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
                   {[
-                    { label: "Positive", value: sentimentPercentages.positive, className: "text-emerald-600 bg-emerald-50 border-emerald-100" },
-                    { label: "Neutral", value: sentimentPercentages.neutral, className: "text-slate-600 bg-slate-50 border-slate-100" },
-                    { label: "Negative", value: sentimentPercentages.negative, className: "text-red-500 bg-red-50 border-red-100" },
+                    { label: "Positive", value: sentimentPercentages.positive, className: "text-emerald-700 bg-emerald-50 border-emerald-100" },
+                    { label: "Neutral", value: sentimentPercentages.neutral, className: "text-slate-700 bg-slate-50 border-slate-100" },
+                    { label: "Negative", value: sentimentPercentages.negative, className: "text-red-700 bg-red-50 border-red-100" },
                   ].map((item) => (
                     <div
                       key={item.label}
@@ -427,77 +476,53 @@ export default function DashboardPage() {
                   ))}
                 </div>
 
-                <div className="grid md:grid-cols-5 gap-5">
-                  <div className="md:col-span-2 bg-white border border-ink/10 rounded-2xl p-6">
-                    <p className="text-sm font-semibold text-ink mb-4">
-                      Sentiment split
+                <div className="bg-white border border-ink/10 rounded-2xl p-6">
+                  <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-sm font-semibold text-ink">
+                      Sentiment distribution
                     </p>
-                    <ResponsiveContainer width="100%" height={220}>
-                      <PieChart>
-                        <Pie
-                          data={chartData}
-                          dataKey="value"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={55}
-                          outerRadius={85}
-                          paddingAngle={3}
-                        >
-                          {chartData.map((entry) => (
-                            <Cell key={entry.name} fill={PIE_COLORS[entry.name]} />
-                          ))}
-                        </Pie>
-                        <Tooltip formatter={(value) => `${Number(value).toFixed(1)}%`} />
-                        <Legend iconType="circle" iconSize={8} />
-                      </PieChart>
-                    </ResponsiveContainer>
+                    <span className="text-xs text-ink-muted">
+                      Shares of {result.total_comments ?? 0} analyzed comments
+                    </span>
                   </div>
-
-                  <div className="md:col-span-3 bg-white border border-ink/10 rounded-2xl p-6">
-                    <p className="text-sm font-semibold text-ink mb-4">
-                      Distribution
-                    </p>
-                    <ResponsiveContainer width="100%" height={220}>
-                      <BarChart data={chartData} barSize={44}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                        <YAxis tick={{ fontSize: 12 }} unit="%" />
-                        <Tooltip formatter={(value) => `${Number(value).toFixed(1)}%`} />
-                        <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                          {chartData.map((entry) => (
-                            <Cell key={entry.name} fill={PIE_COLORS[entry.name]} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <ResponsiveContainer width="100%" height={240}>
+                    <BarChart data={chartData} barSize={56}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="#e7e2d8"
+                        vertical={false}
+                      />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fontSize: 12, fill: "#5B6472" }}
+                      />
+                      <YAxis
+                        domain={[0, 100]}
+                        tick={{ fontSize: 12, fill: "#5B6472" }}
+                        unit="%"
+                      />
+                      <Tooltip
+                        formatter={(value) => `${Number(value).toFixed(1)}%`}
+                      />
+                      <Bar
+                        dataKey="value"
+                        radius={[6, 6, 0, 0]}
+                        isAnimationActive={false}
+                      >
+                        {chartData.map((entry) => (
+                          <Cell key={entry.name} fill={PIE_COLORS[entry.name]} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
 
-                <div className="bg-white border border-ink/10 rounded-2xl px-6 py-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
-                  <span>
-                    <strong className="text-ink">{result.total_comments}</strong>{" "}
-                    comments analyzed
-                  </span>
-                  <span>
-                    Sentiment model:{" "}
-                    <strong className="text-ink">
-                      {MODEL_NAMES[result.model_used] || result.model_used}
-                    </strong>
-                  </span>
-                  <span>
-                    Identity model:{" "}
-                    <strong className="text-ink">
-                      {identityModelLabel || "Keyword"}
-                    </strong>
-                  </span>
-                </div>
-
-                <div className="border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-xs text-amber-950">
-                  These are model predictions, not final judgments. Identity
-                  categories show which groups a comment references; they do not
-                  by themselves establish hate, intent, or a commenter&apos;s
-                  identity. Hinglish identity tags use a keyword fallback until
-                  more labelled Hinglish data is available.
+                <div className="border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">
+                  <strong>Predictions, not ground truth.</strong> Sentiment
+                  labels are model estimates. Identity categories show which
+                  group a comment references or targets; they do not establish
+                  hate, intent, or a commenter&apos;s identity. Hinglish
+                  identity tags use a keyword fallback.
                 </div>
 
                 <IdentityBreakdown identity={result.identity} />
@@ -509,8 +534,9 @@ export default function DashboardPage() {
 
           {!result && !loading && (
             <div className="border-2 border-dashed border-ink/10 rounded-2xl p-12 text-center">
-              <p className="text-ink-muted/80 text-sm">
-                Paste a YouTube URL above to see sentiment and identity results.
+              <p className="text-ink-muted text-sm">
+                Paste a YouTube URL above, or try the Hinglish sample video, to
+                see sentiment and identity results.
               </p>
             </div>
           )}
