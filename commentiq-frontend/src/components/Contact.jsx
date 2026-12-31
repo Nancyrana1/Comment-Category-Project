@@ -120,10 +120,10 @@ export default function Contact() {
                 <div>
                   <p className="text-sm font-medium text-white">Email</p>
                   <a
-                    href="mailto:nainarana341@gmail.com"
+                    href="mailto:nancyrana0341@gmail.com"
                     className="mt-0.5 block text-sm text-white/75 underline decoration-white/30 underline-offset-4 transition hover:text-[#8FD8CD]"
                   >
-                    nainarana341@gmail.com
+                    nancyrana0341@gmail.com
                   </a>
                   <p className="mt-0.5 text-sm text-white/65">
                     Replies within 1–2 business days

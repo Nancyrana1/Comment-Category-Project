@@ -106,7 +106,7 @@ const SENTIMENTS = [
 const TROUBLES = [
   {
     q: "Can't log in?",
-    a: "Double-check your credentials. If you just signed up, check your email for a verification code from Clerk. You can also email nainarana341@gmail.com for help.",
+    a: "Double-check your credentials. If you just signed up, check your email for a verification code from Clerk. You can also email nancyrana0341@gmail.com for help.",
   },
   {
     q: "YouTube link not working?",

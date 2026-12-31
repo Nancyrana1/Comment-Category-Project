@@ -2,7 +2,7 @@ import os
 import smtplib
 from email.message import EmailMessage
 
-CONTACT_TO_DEFAULT = "nainarana341@gmail.com"
+CONTACT_TO_DEFAULT = "nancyrana0341@gmail.com"
 
 
 def send_contact_email(name: str, reply_email: str, message: str) -> None:
